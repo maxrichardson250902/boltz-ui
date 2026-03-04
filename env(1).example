@@ -1,0 +1,19 @@
+# Copy to .env and fill in your values
+
+# ── 3090 PC ────────────────────────────────────────────────────────────────
+PC_MAC=AA:BB:CC:DD:EE:FF        # MAC address for Wake-on-LAN
+PC_IP=192.168.1.100             # Local IP of 3090 PC
+PC_USER=max                     # SSH username on 3090
+PC_SSH_PORT=22
+PC_WORKDIR=/home/max/boltz-jobs # Working directory on 3090 for job files
+
+# ── Timeouts ───────────────────────────────────────────────────────────────
+BOOT_TIMEOUT=120                # Seconds to wait for 3090 to boot
+JOB_TIMEOUT=3600                # Max seconds for a Boltz job (1 hour)
+
+# ── App ────────────────────────────────────────────────────────────────────
+APP_PORT=3001
+
+# ── CopyParty results link (optional) ─────────────────────────────────────
+# If set, a RESULTS link appears in the UI pointing here when a job completes
+COPYPARTY_RESULTS_URL=http://yourserver:3923/results

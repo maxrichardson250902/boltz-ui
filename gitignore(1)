@@ -1,0 +1,18 @@
+# App data
+jobs/
+data/
+logs/
+*.db
+
+# Environment — contains PC IP, MAC address, SSH details
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+
+# Docker
+.docker/

@@ -1,0 +1,30 @@
+services:
+  boltz-ui:
+    build: ./backend
+    container_name: boltz-ui
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./jobs:/jobs                          # job queue, results, logs
+      - ~/.ssh:/root/.ssh:ro                  # SSH keys to reach 3090
+    environment:
+      # ── Paths ──────────────────────────────────────────────────────────────
+      - BOLTZ_INBOX=/jobs/inbox
+      - BOLTZ_RESULTS=/jobs/results
+      - BOLTZ_LOGS=/jobs/logs
+
+      # ── 3090 PC ────────────────────────────────────────────────────────────
+      - PC_MAC=AA:BB:CC:DD:EE:FF              # 3090 MAC address
+      - PC_IP=192.168.1.100                   # 3090 local IP
+      - PC_USER=max                           # SSH username on 3090
+      - PC_SSH_PORT=22
+      - PC_WORKDIR=/home/max/boltz-jobs       # working dir on 3090
+
+      # ── Timeouts ───────────────────────────────────────────────────────────
+      - BOOT_TIMEOUT=120                      # seconds to wait for 3090 to boot
+      - JOB_TIMEOUT=3600                      # max seconds for a Boltz job
+
+      # ── CopyParty results link (optional) ─────────────────────────────────
+      # If set, a "RESULTS ↗" link appears in the UI pointing here
+      - COPYPARTY_RESULTS_URL=http://yourserver:3923/results

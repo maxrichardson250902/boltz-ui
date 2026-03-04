@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOLTZ // STRUCTURE PREDICTION</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#d4d8de;--surface:#c8ccd2;--surface2:#bec2c8;
+  --border:#aeb3ba;--border2:#9ea4ac;
+  --text:#2a2d32;--muted:#5a6070;--dim:#8a909a;
+  --green:#2563eb;--green2:#1d4ed8;--amber:#d97706;
+  --red:#dc2626;--blue:#2563eb;--done:#bec2c8;
+  --accent:#2563eb;--accent2:#1d4ed8;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;min-height:100vh;overflow-x:hidden}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:radial-gradient(ellipse at 20% 50%, rgba(37,99,235,.04) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(37,99,235,.03) 0%, transparent 50%);
+  pointer-events:none;z-index:0;
+}
+
+.wrap{position:relative;z-index:1;display:grid;grid-template-columns:1fr 380px;grid-template-rows:auto 1fr;min-height:100vh;max-width:1400px;margin:0 auto}
+
+/* ── Header ── */
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:20px 28px;border-bottom:1px solid var(--border);background:rgba(212,216,222,.95);backdrop-filter:blur(8px);position:sticky;top:0;z-index:100}
+.logo{font-family:var(--sans);font-weight:600;font-size:18px;color:#1a1d22;letter-spacing:-.3px;display:flex;align-items:center;gap:12px}
+.logo-icon{width:32px;height:32px;border:1px solid var(--green);border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--green);font-size:14px;font-family:var(--mono)}
+.logo sub{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:2px;text-transform:uppercase;font-weight:300}
+.header-right{display:flex;align-items:center;gap:16px;font-size:11px;color:var(--muted)}
+.pc-status{display:flex;align-items:center;gap:6px;border:1px solid var(--border2);padding:4px 10px;border-radius:2px}
+.pc-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);transition:all .3s}
+.pc-dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+.pc-dot.working{background:var(--amber);box-shadow:0 0 8px var(--amber);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── Main form panel ── */
+.form-panel{padding:28px;border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;gap:24px}
+.jobs-panel{padding:28px;overflow-y:auto;background:var(--surface)}
+
+/* ── Section headers ── */
+.section-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--green);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── Job type selector ── */
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.type-btn{padding:10px 12px;background:var(--surface);border:1px solid var(--border2);color:var(--muted);font-family:var(--mono);font-size:11px;cursor:pointer;text-align:left;transition:all .15s;border-radius:2px;letter-spacing:.5px}
+.type-btn:hover{border-color:var(--green);color:var(--green)}
+.type-btn.active{background:rgba(57,255,110,.06);border-color:var(--green);color:var(--green)}
+.type-btn .type-icon{font-size:16px;display:block;margin-bottom:4px}
+.type-btn .type-name{font-weight:500;display:block;margin-bottom:2px}
+.type-btn .type-desc{font-size:10px;color:var(--muted);display:block}
+.type-btn.active .type-desc{color:var(--green);opacity:.6}
+
+/* ── Form fields ── */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.field input,.field textarea,.field select{
+  background:var(--surface);border:1px solid var(--border2);color:var(--text);
+  font-family:var(--mono);font-size:12px;padding:10px 12px;outline:none;
+  border-radius:2px;transition:border-color .15s,box-shadow .15s;width:100%;
+  caret-color:var(--green);
+}
+.field input:focus,.field textarea:focus,.field select:focus{
+  border-color:var(--green);box-shadow:0 0 0 1px rgba(57,255,110,.2);
+}
+.field textarea{resize:vertical;min-height:100px;font-size:11px;line-height:1.6}
+.field select option{background:var(--surface)}
+.field .hint{font-size:10px;color:var(--dim);line-height:1.5}
+
+/* ── Chain cards ── */
+.chains{display:flex;flex-direction:column;gap:10px}
+.chain-card{background:var(--surface2);border:1px solid var(--border);border-radius:3px;overflow:hidden}
+.chain-header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border)}
+.chain-badge{font-size:10px;padding:2px 8px;border-radius:1px;font-weight:500;letter-spacing:1px;text-transform:uppercase}
+.chain-badge.protein{background:rgba(77,170,255,.1);color:var(--blue);border:1px solid rgba(77,170,255,.2)}
+.chain-badge.ligand{background:rgba(255,228,77,.1);color:var(--amber);border:1px solid rgba(255,228,77,.2)}
+.chain-badge.affinity{background:rgba(57,255,110,.1);color:var(--green);border:1px solid rgba(57,255,110,.2)}
+.chain-body{padding:12px;display:flex;flex-direction:column;gap:10px}
+.chain-remove{margin-left:auto;font-size:10px;color:var(--muted);cursor:pointer;border:1px solid var(--border);padding:2px 8px;border-radius:1px;background:transparent;font-family:var(--mono);letter-spacing:1px;text-transform:uppercase;transition:all .15s}
+.chain-remove:hover{border-color:var(--red);color:var(--red)}
+
+.add-chain-row{display:flex;gap:6px}
+.add-chain-btn{flex:1;padding:8px;background:transparent;border:1px dashed var(--border2);color:var(--muted);font-family:var(--mono);font-size:11px;cursor:pointer;border-radius:2px;transition:all .15s;letter-spacing:1px;text-transform:uppercase}
+.add-chain-btn:hover{border-color:var(--green);color:var(--green);border-style:solid}
+
+/* ── IDs input ── */
+.ids-row{display:flex;gap:8px;align-items:flex-end}
+.ids-row .field{flex:1}
+.ids-hint{font-size:10px;color:var(--dim);white-space:nowrap;padding-bottom:10px}
+
+/* ── Tab buttons (SMILES / CCD switcher) ── */
+.tab-btn{font-family:var(--mono);font-size:10px;background:transparent;border:1px solid var(--border2);color:var(--muted);padding:3px 8px;cursor:pointer;border-radius:2px;transition:all .15s;letter-spacing:1px;text-transform:uppercase}
+.tab-btn:hover{border-color:var(--accent);color:var(--accent)}
+.tab-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ── Submit ── */
+.submit-row{display:flex;gap:8px}
+.submit-btn{flex:1;padding:13px;background:var(--accent);color:#fff;font-family:var(--mono);font-size:12px;font-weight:600;border:none;cursor:pointer;letter-spacing:2px;text-transform:uppercase;border-radius:2px;transition:all .15s}
+.submit-btn:hover{background:var(--accent2);box-shadow:0 0 20px rgba(37,99,235,.25)}
+.submit-btn:disabled{opacity:.4;cursor:not-allowed;background:var(--muted)}
+.preview-btn{padding:13px 16px;background:transparent;border:1px solid var(--border2);color:var(--muted);font-family:var(--mono);font-size:11px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;border-radius:2px;transition:all .15s}
+.preview-btn:hover{border-color:var(--green);color:var(--green)}
+
+/* ── YAML preview ── */
+.yaml-preview{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:16px;font-size:11px;line-height:1.7;white-space:pre;overflow-x:auto;color:#3a5a8a;display:none;max-height:300px;overflow-y:auto}
+.yaml-preview.visible{display:block}
+
+/* ── Job name field ── */
+.job-name-row{display:flex;gap:10px}
+.job-name-row .field:first-child{flex:1}
+
+/* ── Jobs panel ── */
+.jobs-empty{text-align:center;padding:48px 16px;color:var(--dim)}
+.jobs-empty big{display:block;font-size:36px;margin-bottom:8px;color:var(--border2)}
+
+.job-card{background:var(--surface2);border:1px solid var(--border);border-radius:3px;margin-bottom:8px;overflow:hidden;transition:border-color .15s}
+.job-card:hover{border-color:var(--border2)}
+.job-header{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}
+.job-name{font-weight:500;flex:1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job-badge{font-size:9px;padding:2px 6px;border-radius:1px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+.job-badge.queued{background:rgba(74,110,74,.2);color:var(--muted);border:1px solid var(--border2)}
+.job-badge.waking{background:rgba(255,228,77,.1);color:var(--amber);border:1px solid rgba(255,228,77,.3)}
+.job-badge.running{background:rgba(57,255,110,.1);color:var(--green);border:1px solid rgba(57,255,110,.3);animation:pulse 2s ease-in-out infinite}
+.job-badge.done{background:rgba(57,255,110,.08);color:var(--green);border:1px solid rgba(57,255,110,.2)}
+.job-badge.failed{background:rgba(255,77,77,.1);color:var(--red);border:1px solid rgba(255,77,77,.3)}
+.job-time{font-size:10px;color:var(--dim);white-space:nowrap}
+
+.job-body{display:none;padding:12px;border-top:1px solid var(--border);background:rgba(0,0,0,.2)}
+.job-body.open{display:block}
+.job-log{font-size:10px;line-height:1.8;color:var(--muted);white-space:pre-wrap;max-height:180px;overflow-y:auto;margin-bottom:10px}
+.job-log-line{display:block}
+.job-log-line.error{color:var(--red)}
+.job-log-line.done{color:var(--green)}
+
+.job-actions{display:flex;gap:6px}
+.job-act{font-family:var(--mono);font-size:10px;background:transparent;border:1px solid var(--border2);color:var(--muted);padding:4px 10px;cursor:pointer;border-radius:2px;transition:all .15s;letter-spacing:1px;text-transform:uppercase;text-decoration:none;display:inline-block}
+.job-act:hover{border-color:var(--green);color:var(--green)}
+.job-act.del:hover{border-color:var(--red);color:var(--red)}
+
+/* ── Toast ── */
+#toast{position:fixed;bottom:20px;right:20px;background:var(--surface2);border:1px solid var(--border2);border-left:3px solid var(--green);color:var(--text);padding:10px 16px;font-size:12px;border-radius:2px;opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none;z-index:999;max-width:300px}
+#toast.show{opacity:1;transform:translateY(0)}
+#toast.err{border-left-color:var(--red)}
+
+/* ── Scrollbars ── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* responsive */
+@media(max-width:900px){
+  .wrap{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+  .form-panel{border-right:none;border-bottom:1px solid var(--border)}
+  .type-grid{grid-template-columns:1fr 1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">β</div>
+    BOLTZ
+    <sub>// STRUCTURE PREDICTION</sub>
+  </div>
+  <div class="header-right">
+    <div class="pc-status">
+      <div class="pc-dot" id="pc-dot"></div>
+      <span id="pc-label">3090 unknown</span>
+    </div>
+    <span id="job-count" style="font-size:11px;color:var(--muted)"></span>
+  </div>
+</header>
+
+<!-- ── Form panel ── -->
+<div class="form-panel">
+
+  <div>
+    <div class="section-label">Prediction type</div>
+    <div class="type-grid" id="type-grid">
+      <button class="type-btn active" data-type="protein" onclick="setType('protein',this)">
+        <span class="type-icon">🧬</span>
+        <span class="type-name">Protein</span>
+        <span class="type-desc">Single or multimer structure</span>
+      </button>
+      <button class="type-btn" data-type="protein_ligand" onclick="setType('protein_ligand',this)">
+        <span class="type-icon">💊</span>
+        <span class="type-name">Protein + Ligand</span>
+        <span class="type-desc">SMILES or CCD code</span>
+      </button>
+      <button class="type-btn" data-type="multimer" onclick="setType('multimer',this)">
+        <span class="type-icon">🔗</span>
+        <span class="type-name">Multimer</span>
+        <span class="type-desc">Multiple protein chains</span>
+      </button>
+      <button class="type-btn" data-type="affinity" onclick="setType('affinity',this)">
+        <span class="type-icon">⚡</span>
+        <span class="type-name">Affinity</span>
+        <span class="type-desc">Protein–ligand binding</span>
+      </button>
+      <button class="type-btn" data-type="custom" onclick="setType('custom',this)" style="grid-column:1/-1">
+        <span class="type-icon">⚗️</span>
+        <span class="type-name">Custom</span>
+        <span class="type-desc">Build any combination — octamers, multiple ligand types, mixed complexes</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Job name</label>
+    <input id="job-name" type="text" placeholder="e.g. EGFR_inhibitor_screen" spellcheck="false"/>
+  </div>
+
+  <!-- Chains -->
+  <div>
+    <div class="section-label">Sequences</div>
+    <div class="chains" id="chains"></div>
+    <div class="add-chain-row" id="add-chain-row" style="margin-top:8px">
+      <button class="add-chain-btn" id="add-protein-btn" onclick="addProtein()">+ Protein chain</button>
+      <button class="add-chain-btn" id="add-ligand-btn" onclick="addLigand()" style="display:none">+ Ligand</button>
+    </div>
+    <!-- Custom mode toolbar -->
+    <div id="custom-toolbar" style="display:none;margin-top:10px">
+      <div class="section-label" style="margin-bottom:8px">Add chain</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="add-chain-btn" onclick="addProtein()">+ Protein</button>
+        <button class="add-chain-btn" onclick="addLigand('smiles')">+ Ligand (SMILES)</button>
+        <button class="add-chain-btn" onclick="addLigand('ccd')">+ Ligand (CCD)</button>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:var(--muted);line-height:1.6">
+        Use chain IDs to set copies — e.g. <code style="background:var(--surface2);padding:1px 5px;border-radius:2px">A,B,C,D</code> for a homotetrameric protein, or separate ligand entries for distinct molecules.
+      </div>
+    </div>
+  </div>
+
+  <!-- Affinity binder selector -->
+  <div class="field" id="affinity-row" style="display:none">
+    <label>Affinity binder chain ID</label>
+    <input id="affinity-binder" type="text" placeholder="e.g. B" maxlength="4" spellcheck="false"/>
+    <span class="hint">Chain ID of the ligand/molecule whose binding affinity to predict</span>
+  </div>
+
+  <!-- YAML preview -->
+  <div>
+    <div class="section-label">YAML preview</div>
+    <pre class="yaml-preview" id="yaml-preview"></pre>
+  </div>
+
+  <div class="submit-row">
+    <button class="preview-btn" onclick="previewYAML()">PREVIEW</button>
+    <button class="submit-btn" id="submit-btn" onclick="submitJob()">SUBMIT JOB</button>
+  </div>
+
+</div>
+
+<!-- ── Jobs panel ── -->
+<div class="jobs-panel">
+  <div class="section-label">Job queue</div>
+  <div id="jobs-list"></div>
+</div>
+
+<div id="toast"></div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+
+let jobType = 'protein';
+let chains  = [];   // [{type, ids, sequence, smiles, ccd, msa}]
+let chainId = 0;
+let copypartyUrl = '';
+let pollTimer = null;
+let expandedJobs = new Set();
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+
+async function boot() {
+  try {
+    const cfg = await api('GET', '/api/config');
+    copypartyUrl = cfg.copyparty_results_url || '';
+  } catch {}
+  setType('protein', document.querySelector('.type-btn'));
+  loadJobs();
+  pollTimer = setInterval(loadJobs, 5000);
+}
+
+// ── API ────────────────────────────────────────────────────────────────────
+
+async function api(method, path, body) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+// ── Job type ───────────────────────────────────────────────────────────────
+
+function setType(type, el) {
+  jobType = type;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  chains = [];
+  chainId = 0;
+
+  const addLigandBtn = document.getElementById('add-ligand-btn');
+  const addChainRow  = document.getElementById('add-chain-row');
+  const customBar    = document.getElementById('custom-toolbar');
+  const affinityRow  = document.getElementById('affinity-row');
+
+  // reset visibility
+  addChainRow.style.display  = '';
+  customBar.style.display    = 'none';
+  addLigandBtn.style.display = 'none';
+  affinityRow.style.display  = 'none';
+
+  if (type === 'protein') {
+    addProtein();
+  } else if (type === 'multimer') {
+    addProtein(); addProtein();
+  } else if (type === 'protein_ligand') {
+    addLigandBtn.style.display = '';
+    addProtein(); addLigand();
+  } else if (type === 'affinity') {
+    addLigandBtn.style.display = '';
+    affinityRow.style.display  = '';
+    addProtein(); addLigand();
+  } else if (type === 'custom') {
+    addChainRow.style.display = 'none';
+    customBar.style.display   = '';
+    addProtein();
+  }
+
+  renderChains();
+  document.getElementById('yaml-preview').classList.remove('visible');
+}
+
+// ── Chain management ───────────────────────────────────────────────────────
+
+function nextId() { return chainId++; }
+
+function setLigandType(id, type) {
+  const c = chains.find(c => c.id === id);
+  if (c) { c.preferType = type; if (type === 'smiles') c.ccd = ''; else c.smiles = ''; }
+  renderChains();
+}
+
+function nextChainLetter() {
+  // find all currently used single-letter IDs, pick next unused A-Z
+  const used = new Set(chains.map(c => c.ids.split(',').map(s=>s.trim())).flat());
+  for (let i = 0; i < 26; i++) {
+    const l = String.fromCharCode(65 + i);
+    if (!used.has(l)) return l;
+  }
+  return String(chains.length + 1);
+}
+
+function addProtein() {
+  const id = nextId();
+  chains.push({ id, ctype:'protein', ids: nextChainLetter(), sequence:'', msa:'' });
+  renderChains();
+}
+
+function addLigand(preferType) {
+  const id = nextId();
+  chains.push({ id, ctype:'ligand', ids: nextChainLetter(), smiles:'', ccd:'', preferType: preferType || 'smiles' });
+  renderChains();
+}
+
+function removeChain(id) {
+  chains = chains.filter(c => c.id !== id);
+  renderChains();
+}
+
+function updateChain(id, field, value) {
+  const c = chains.find(c => c.id === id);
+  if (c) c[field] = value;
+}
+
+function renderChains() {
+  const el = document.getElementById('chains');
+  el.innerHTML = chains.map(c => c.ctype === 'protein' ? proteinCardHTML(c) : ligandCardHTML(c)).join('');
+}
+
+function proteinCardHTML(c) {
+  return `<div class="chain-card">
+    <div class="chain-header">
+      <span class="chain-badge protein">PROTEIN</span>
+      <span style="font-size:11px;color:var(--muted);margin-left:4px">chain ${esc(c.ids)}</span>
+      ${chains.length > 1 ? `<button class="chain-remove" onclick="removeChain(${c.id})">REMOVE</button>` : ''}
+    </div>
+    <div class="chain-body">
+      <div class="ids-row">
+        <div class="field">
+          <label>Chain ID(s)</label>
+          <input type="text" value="${esc(c.ids)}" placeholder="A or A,B for homo-multimer"
+            oninput="updateChain(${c.id},'ids',this.value)" style="width:120px"/>
+        </div>
+        <span class="ids-hint">Comma-separate for copies</span>
+      </div>
+      <div class="field">
+        <label>Sequence (single-letter AA)</label>
+        <textarea placeholder="MVTPEGNVSLVDES..." oninput="updateChain(${c.id},'sequence',this.value)">${esc(c.sequence)}</textarea>
+      </div>
+      <div class="field">
+        <label>MSA path (optional)</label>
+        <input type="text" value="${esc(c.msa)}" placeholder="./msa/seq.a3m"
+          oninput="updateChain(${c.id},'msa',this.value)"/>
+        <span class="hint">Leave blank to run without MSA</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function ligandCardHTML(c) {
+  const showSmiles = (c.preferType || 'smiles') === 'smiles' && !c.ccd;
+  return `<div class="chain-card">
+    <div class="chain-header">
+      <span class="chain-badge ligand">LIGAND</span>
+      <span style="font-size:11px;color:var(--muted);margin-left:4px">chain ${esc(c.ids)}</span>
+      <div style="margin-left:auto;display:flex;gap:4px;align-items:center">
+        <button class="tab-btn ${showSmiles?'active':''}" onclick="setLigandType(${c.id},'smiles')">SMILES</button>
+        <button class="tab-btn ${!showSmiles?'active':''}" onclick="setLigandType(${c.id},'ccd')">CCD</button>
+        <button class="chain-remove" style="margin-left:8px" onclick="removeChain(${c.id})">REMOVE</button>
+      </div>
+    </div>
+    <div class="chain-body">
+      <div class="ids-row">
+        <div class="field">
+          <label>Chain ID(s)</label>
+          <input type="text" value="${esc(c.ids)}" placeholder="C or C,D for copies"
+            oninput="updateChain(${c.id},'ids',this.value)" style="width:160px"/>
+        </div>
+        <span class="ids-hint">Comma-separate for identical copies</span>
+      </div>
+      ${showSmiles ? `
+      <div class="field">
+        <label>SMILES</label>
+        <input type="text" value="${esc(c.smiles)}" placeholder="N[C@@H](Cc1ccc(O)cc1)C(=O)O"
+          oninput="updateChain(${c.id},'smiles',this.value)" spellcheck="false"/>
+      </div>` : `
+      <div class="field">
+        <label>CCD code</label>
+        <input type="text" value="${esc(c.ccd)}" placeholder="SAH" maxlength="10"
+          oninput="updateChain(${c.id},'ccd',this.value)" spellcheck="false"/>
+        <span class="hint">3-letter CCD code from the PDB Chemical Component Dictionary</span>
+      </div>`}
+    </div>
+  </div>`;
+}
+
+// ── Build request body ─────────────────────────────────────────────────────
+
+function buildRequest() {
+  const name = document.getElementById('job-name').value.trim();
+  if (!name) throw new Error('Job name is required');
+
+  const proteins = chains.filter(c=>c.ctype==='protein').map(c => {
+    if (!c.sequence.trim()) throw new Error('All protein sequences must be filled in');
+    const ids = c.ids.split(',').map(s=>s.trim()).filter(Boolean);
+    const entry = { ids, sequence: c.sequence.trim() };
+    if (c.msa.trim()) entry.msa = c.msa.trim();
+    return entry;
+  });
+
+  if (!proteins.length) throw new Error('At least one protein chain is required');
+
+  const ligands = chains.filter(c=>c.ctype==='ligand').map(c => {
+    const ids = c.ids.split(',').map(s=>s.trim()).filter(Boolean);
+    const entry = { ids };
+    if (c.smiles.trim()) entry.smiles = c.smiles.trim();
+    else if (c.ccd.trim()) entry.ccd = c.ccd.trim();
+    else throw new Error('Each ligand needs a SMILES or CCD code');
+    return entry;
+  });
+
+  const req = { name, job_type: jobType === 'custom' ? 'custom' : jobType, proteins };
+  if (ligands.length) req.ligands = ligands;
+
+  if (jobType === 'affinity') {
+    const binder = document.getElementById('affinity-binder').value.trim();
+    if (!binder) throw new Error('Affinity binder chain ID is required');
+    req.affinity_binder = binder;
+  }
+
+  return req;
+}
+
+// ── Preview YAML ───────────────────────────────────────────────────────────
+
+async function previewYAML() {
+  try {
+    const req = buildRequest();
+    const data = await api('POST', '/api/preview-yaml', req);
+    const el = document.getElementById('yaml-preview');
+    el.textContent = data.yaml;
+    el.classList.add('visible');
+  } catch(e) {
+    toast(e.message, true);
+  }
+}
+
+// ── Submit ─────────────────────────────────────────────────────────────────
+
+async function submitJob() {
+  const btn = document.getElementById('submit-btn');
+  try {
+    const req = buildRequest();
+    btn.disabled = true;
+    btn.textContent = 'SUBMITTING...';
+    const data = await api('POST', '/api/jobs', req);
+    toast(`Job submitted → ${data.job_id}`);
+    document.getElementById('yaml-preview').classList.remove('visible');
+    await loadJobs();
+    expandedJobs.add(data.job_id);
+    renderJobs(await api('GET', '/api/jobs'));
+  } catch(e) {
+    toast(e.message || 'Submission failed', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'SUBMIT JOB';
+  }
+}
+
+// ── Jobs list ──────────────────────────────────────────────────────────────
+
+let _jobs = [];
+
+async function loadJobs() {
+  try {
+    _jobs = await api('GET', '/api/jobs');
+    renderJobs(_jobs);
+    updatePCStatus(_jobs);
+  } catch {}
+}
+
+function updatePCStatus(jobs) {
+  const active = jobs.find(j => j.status === 'running' || j.status === 'waking');
+  const dot = document.getElementById('pc-dot');
+  const lbl = document.getElementById('pc-label');
+  const cnt = document.getElementById('job-count');
+  const running = jobs.filter(j=>j.status==='running'||j.status==='waking').length;
+  const queued  = jobs.filter(j=>j.status==='queued').length;
+  if (active) {
+    dot.className = 'pc-dot working';
+    lbl.textContent = active.status === 'waking' ? '3090 waking…' : '3090 running';
+  } else {
+    dot.className = 'pc-dot';
+    lbl.textContent = '3090 idle';
+  }
+  cnt.textContent = running ? `${running} running` : queued ? `${queued} queued` : '';
+}
+
+function renderJobs(jobs) {
+  const el = document.getElementById('jobs-list');
+  if (!jobs.length) {
+    el.innerHTML = '<div class="jobs-empty"><big>∅</big>No jobs yet</div>';
+    return;
+  }
+  el.innerHTML = jobs.map(j => jobCardHTML(j)).join('');
+}
+
+function jobCardHTML(j) {
+  const open = expandedJobs.has(j.id);
+  const time = relTime(j.created);
+  const logLines = (j.log || '').trim().split('\n').filter(Boolean);
+  const resultsLink = copypartyUrl
+    ? `<a class="job-act" href="${copypartyUrl}/${j.id}" target="_blank">RESULTS ↗</a>`
+    : '';
+
+  return `<div class="job-card" id="jcard-${j.id}">
+    <div class="job-header" onclick="toggleJob('${j.id}')">
+      <span class="job-name" title="${esc(j.id)}">${esc(j.name)}</span>
+      <span class="job-badge ${j.status}">${j.status.toUpperCase()}</span>
+      <span class="job-time">${time}</span>
+    </div>
+    <div class="job-body ${open?'open':''}">
+      <div class="job-log">${logLines.map(l =>
+        `<span class="job-log-line ${l.includes('FAILED')||l.includes('Error')?'error':l.includes('Done')||l.includes('complete')?'done':''}">${esc(l)}</span>`
+      ).join('\n') || '<span style="color:var(--dim)">Waiting to start…</span>'}</div>
+      <div class="job-actions">
+        ${j.status==='done' ? resultsLink : ''}
+        <button class="job-act" onclick="copyYaml('${j.id}')">COPY YAML</button>
+        <button class="job-act del" onclick="deleteJob('${j.id}')">DELETE</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleJob(id) {
+  if (expandedJobs.has(id)) expandedJobs.delete(id);
+  else expandedJobs.add(id);
+  renderJobs(_jobs);
+}
+
+async function deleteJob(id) {
+  await api('DELETE', `/api/jobs/${id}`);
+  expandedJobs.delete(id);
+  await loadJobs();
+}
+
+async function copyYaml(id) {
+  const j = _jobs.find(j=>j.id===id);
+  if (j?.yaml) {
+    await navigator.clipboard.writeText(j.yaml);
+    toast('YAML copied');
+  }
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+function relTime(iso) {
+  const diff = Date.now() - new Date(iso+'Z').getTime();
+  const m = Math.floor(diff/60000);
+  if (m<1) return 'just now';
+  if (m<60) return m+'m ago';
+  const h = Math.floor(m/60);
+  if (h<24) return h+'h ago';
+  return Math.floor(h/24)+'d ago';
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastTimer;
+function toast(msg, err=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (err?' err':'');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.className='', 3500);
+}
+
+boot();
+</script>
+</body>
+</html>
