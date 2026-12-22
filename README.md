@@ -30,12 +30,12 @@ sudo apt install wakeonlan openssh-client rsync
 ### SSH key setup (passwordless access to 3090)
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/boltz_key -N ""
-ssh-copy-id -i ~/.ssh/boltz_key max@192.168.1.XXX
+ssh-copy-id -i ~/.ssh/boltz_key your_username@192.168.1.XXX
 ```
 
 Test it:
 ```bash
-ssh -i ~/.ssh/boltz_key max@192.168.1.XXX echo "ok"
+ssh -i ~/.ssh/boltz_key your_username@192.168.1.XXX echo "ok"
 ```
 
 ### On the 3090
@@ -54,7 +54,7 @@ mkdir -p ~/boltz-jobs
 git clone https://github.com/yourname/boltz-ui ~/services/boltz-ui
 cd ~/services/boltz-ui
 cp .env.example .env
-nano .env    # fill in PC_MAC, PC_IP, PC_USER etc.
+nano .env # fill in PC_MAC, PC_IP, PC_USER etc.
 docker compose up -d
 ```
 
