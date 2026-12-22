@@ -20,17 +20,17 @@ app = FastAPI()
 
 # ── Config from env ───────────────────────────────────────────────────────────
 
-INBOX        = Path(os.getenv("BOLTZ_INBOX",   "/jobs/inbox"))
-RESULTS      = Path(os.getenv("BOLTZ_RESULTS", "/jobs/results"))
-LOGS         = Path(os.getenv("BOLTZ_LOGS",    "/jobs/logs"))
-DB_PATH      = "/jobs/boltz.db"
-PC_MAC       = os.getenv("PC_MAC",      "AA:BB:CC:DD:EE:FF")
-PC_IP        = os.getenv("PC_IP",       "192.168.1.100")
-PC_USER      = os.getenv("PC_USER",     "max")
-PC_SSH_PORT  = int(os.getenv("PC_SSH_PORT", "22"))
-PC_WORKDIR   = os.getenv("PC_WORKDIR",  "/home/max/boltz-jobs")
+INBOX = Path(os.getenv("BOLTZ_INBOX", "/jobs/inbox"))
+RESULTS = Path(os.getenv("BOLTZ_RESULTS", "/jobs/results"))
+LOGS = Path(os.getenv("BOLTZ_LOGS", "/jobs/logs"))
+DB_PATH = "/jobs/boltz.db"
+PC_MAC = os.getenv("PC_MAC", "AA:BB:CC:DD:EE:FF")
+PC_IP = os.getenv("PC_IP", "192.168.1.XXX")
+PC_USER = os.getenv("PC_USER", "your_username")
+PC_SSH_PORT = int(os.getenv("PC_SSH_PORT", "22"))
+PC_WORKDIR = os.getenv("PC_WORKDIR", "/home/your_username/boltz-jobs")
 BOOT_TIMEOUT = int(os.getenv("BOOT_TIMEOUT", "120"))
-JOB_TIMEOUT  = int(os.getenv("JOB_TIMEOUT",  "3600"))
+JOB_TIMEOUT = int(os.getenv("JOB_TIMEOUT", "3600"))
 COPYPARTY_RESULTS_URL = os.getenv("COPYPARTY_RESULTS_URL", "")
 
 for p in [INBOX, RESULTS, LOGS]:
@@ -51,17 +51,17 @@ log = logging.getLogger(__name__)
 def init_db():
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute("""
-            CREATE TABLE IF NOT EXISTS jobs (
-                id        TEXT PRIMARY KEY,
-                name      TEXT NOT NULL,
-                type      TEXT NOT NULL,
-                status    TEXT NOT NULL DEFAULT 'queued',
-                created   TEXT NOT NULL,
-                updated   TEXT NOT NULL,
-                log       TEXT DEFAULT '',
-                yaml      TEXT DEFAULT ''
-            )
-        """)
+ CREATE TABLE IF NOT EXISTS jobs (
+ id TEXT PRIMARY KEY,
+ name TEXT NOT NULL,
+ type TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'queued',
+ created TEXT NOT NULL,
+ updated TEXT NOT NULL,
+ log TEXT DEFAULT '',
+ yaml TEXT DEFAULT ''
+ )
+ """)
         conn.commit()
 
 @contextmanager
@@ -89,7 +89,7 @@ def append_log(job_id, msg):
             current = row["log"] or ""
             new_log = current + f"[{datetime.utcnow().strftime('%H:%M:%S')}] {msg}\n"
             conn.execute("UPDATE jobs SET log=?, updated=? WHERE id=?",
-                        (new_log, datetime.utcnow().isoformat(), job_id))
+                         (new_log, datetime.utcnow().isoformat(), job_id))
             conn.commit()
 
 # ── Models ────────────────────────────────────────────────────────────────────
@@ -106,10 +106,10 @@ class LigandChain(BaseModel):
 
 class JobRequest(BaseModel):
     name: str
-    job_type: str  # protein | protein_ligand | multimer | affinity
+    job_type: str # protein | protein_ligand | multimer | affinity
     proteins: List[ProteinChain]
     ligands: Optional[List[LigandChain]] = None
-    affinity_binder: Optional[str] = None  # chain ID of binder for affinity
+    affinity_binder: Optional[str] = None # chain ID of binder for affinity
 
 # ── YAML builder ──────────────────────────────────────────────────────────────
 
